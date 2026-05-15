@@ -48,5 +48,15 @@
         "weight": 75,
         "bmi": 31.22,
         "verdict": "Obese"
+    },
+    "A1817": {
+        "name": "Ayan Suvra Bosu",
+        "city": "Kolkata",
+        "age": 19,
+        "gender": "M",
+        "height": 1.71,
+        "weight": 65.0,
+        "bmi": 22.23,
+        "verdict": "Normal"
     }
 }

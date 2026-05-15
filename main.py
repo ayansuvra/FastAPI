@@ -1,7 +1,48 @@
 from fastapi import FastAPI, Path, HTTPException, Query
 import json
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field, computed_field
+from typing import Annotated, Literal
 
 app = FastAPI()
+
+# creating patient model using pydantic
+class Patient(BaseModel):
+
+    id : Annotated[str, Field(..., description='ID of the Patient', examples=['P001'])]
+
+    name : Annotated[str, Field(..., max_length=50, description='Full name of the patient', examples=['Ayan Suvra Bosu'])]
+
+    city : Annotated[str, Field(..., description='City where the patient is living', examples=['Kolkata'])]
+
+    age : Annotated[int, Field(..., gt=0, lt=150, description='Age of the patient', examples=['19'])]
+
+    gender : Annotated[Literal['M', 'F', 'Others'], Field(..., description='Gender of the patient', examples=['M'])]
+
+    height : Annotated[float, Field(..., gt=0, lt=2.5, description='height of the patient in meters', examples=['1.71'])]
+
+    weight : Annotated[float, Field(..., gt=1, description='Weight of the patient in KGs', examples=['65'])]
+
+    @computed_field
+    @property
+    def bmi(self)->float:
+        cal_bmi = round(self.weight/self.height**2, 2)
+        return cal_bmi
+    
+    @computed_field
+    @property
+    def verdict(self)->str:
+
+        if self.bmi < 18.5:
+            return 'Underweight'
+        elif self.bmi < 25:
+            return 'Normal'
+        elif self.bmi < 30:
+            return 'Overweight'
+        elif self.bmi < 35:
+            return 'Obese'
+        else:
+            return 'Extreme Obese'
 
 # landing page
 @app.get('/')
@@ -61,4 +102,23 @@ def sort_patient(sort_by:str = Query(...,description='Sort based on bmi, height,
     sorted_data = sorted(data.values(), key=lambda x : x.get(sort_by), reverse=flag)
 
     return sorted_data
+
+
+# creatig route
+@app.post('/create')
+def create_patient(patient : Patient):
+
+    # load and check data
+    data = load_data()
+
+    if patient.id in data:
+        raise HTTPException(status_code=400, detail='Patient data already exist')
     
+    # create if not exist
+    data[patient.id] = patient.model_dump(exclude=['id'])
+
+    # save the file as json
+    with open('patient.json', 'w') as f:
+        json.dump(data, f)
+
+    return JSONResponse(status_code=201, content={'message' : 'patient data successfully created'})
